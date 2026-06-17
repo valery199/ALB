@@ -16,7 +16,7 @@ const guides = {
   "path-routing": {
     input: "PATH-ROUTING-DEMO.md",
     output: "PATH-ROUTING-DEMO.docx",
-    title: "ALB Path Routing Demo",
+    title: "ALB Path-Based Routing — One Target Group",
   },
 };
 

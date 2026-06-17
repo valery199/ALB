@@ -7,7 +7,7 @@ Console-only AWS lab: build an **Application Load Balancer** with **two EC2 web 
 | File | Description |
 |------|-------------|
 | `STUDENT-GUIDE.md` | Step-by-step lab instructions (AWS Console) |
-| `PATH-ROUTING-DEMO.md` | Add-on: listener rules + custom 404 on existing ALB |
+| `PATH-ROUTING-DEMO.md` | Add-on: path-based routing with **one** target group + custom 404 |
 | `INSTRUCTOR-NOTES.md` | Demo script, grading rubric, troubleshooting |
 | `ALB-LAB-GUIDE.docx` | Word version of the student guide (generated) |
 | `PATH-ROUTING-DEMO.docx` | Word version of the path routing demo (generated) |

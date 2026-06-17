@@ -1,103 +1,135 @@
-# ALB Listener Rules Demo — Path Routing + Custom 404 (Console Only)
+# Path-Based Routing Demo — One Target Group (Console Only)
 
 **Add-on lab** — complete **after** the main ALB lab (`STUDENT-GUIDE.md`).
 
-You will **not** create new instances or a new target group. You only add **listener rules** on your **existing** ALB and use your **existing** target group.
+This demo uses **one target group only** (`student-<lastname>-alb-tg`) with both EC2 instances. You add **multiple path rules** that all forward to that **same** target group. Unknown paths return a custom **404** from the ALB.
+
+You will **not** create new instances or new target groups.
 
 ---
 
 ## Prerequisites (from Lab 1)
 
-You should already have:
-
 | Resource | Name |
 |----------|------|
 | Load balancer | `student-<lastname>-alb` (State: **active**) |
-| Target group | `student-<lastname>-alb-tg` (both targets **healthy**) |
+| Target group | `student-<lastname>-alb-tg` (**one** group, both instances **healthy**) |
 | EC2 instances | `student-<lastname>-alb-web-1`, `student-<lastname>-alb-web-2` |
 | Apache | Running on both instances |
 
 ---
 
-## What You Will Add
+## What You Will Build
 
-| URL | What happens |
-|-----|----------------|
-| `http://<ALB-DNS>/lab` | Forward to **existing** `student-<lastname>-alb-tg` |
-| `http://<ALB-DNS>/` or any other path | ALB returns **404** — `404 Not Found - Customer Error!` |
+| URL | Action | Backend |
+|-----|--------|---------|
+| `http://<ALB-DNS>/shop` | Path rule → **same** target group | web-1 or web-2 (round-robin) |
+| `http://<ALB-DNS>/support` | Path rule → **same** target group | web-1 or web-2 (round-robin) |
+| `http://<ALB-DNS>/` or any other path | Default rule → fixed response | ALB only (no EC2) |
 
-### Architecture
+### Architecture — one target group, multiple paths
 
 ```
-Internet → ALB :80
-              ├─ Rule 1: /lab*   → Forward → existing alb-tg → web-1 / web-2
-              └─ Default         → Return fixed response 404 "Customer Error!"
+                         ┌─ /shop*    ──┐
+Internet → ALB :80 ──────┼─ /support* ──┼──► student-xxx-alb-tg (ONE group)
+                         │                │         ├─► web-1
+                         └─ Default       │         └─► web-2
+                            (404 fixed)   └── (not matched)
 ```
+
+**Teaching point:** Different URL paths can share **one** target group. The ALB picks a healthy instance from that single group.
 
 ---
 
-## Step 1 — Add `/lab` Page on Both Servers
+## Step 1 — Add Pages on Both Servers
 
-SSH into **web-1** and **web-2** and run the same commands on each instance so either server can respond when the target group load-balances.
+SSH into **web-1** and **web-2**. Run **both** blocks on **each** instance.
+
+### `/shop` page
 
 ```bash
-sudo mkdir -p /var/www/html/lab
-sudo tee /var/www/html/lab/index.html > /dev/null <<'EOF'
+sudo mkdir -p /var/www/html/shop
+sudo tee /var/www/html/shop/index.html > /dev/null <<'EOF'
 <!DOCTYPE html>
 <html>
 <body style="font-family:Arial;text-align:center;margin-top:80px;">
-  <h1>ALB Path Rule Works!</h1>
-  <p>Path: /lab</p>
+  <h1>Shop Page</h1>
+  <p>Path: /shop</p>
+  <p>One target group — load balanced</p>
 </body>
 </html>
 EOF
 
-curl localhost/lab
+curl localhost/shop
 ```
 
-Take a screenshot of the `curl localhost/lab` output on one instance.
+### `/support` page
+
+```bash
+sudo mkdir -p /var/www/html/support
+sudo tee /var/www/html/support/index.html > /dev/null <<'EOF'
+<!DOCTYPE html>
+<html>
+<body style="font-family:Arial;text-align:center;margin-top:80px;">
+  <h1>Support Page</h1>
+  <p>Path: /support</p>
+  <p>Same target group as /shop</p>
+</body>
+</html>
+EOF
+
+curl localhost/support
+```
 
 ---
 
-## Step 2 — Open Listener Rules in the Console
+## Step 2 — Open Listener Rules
 
-1. Open **EC2** → **Load Balancers**
-2. Select your existing ALB: `student-<lastname>-alb`
-3. Open the **Listeners and rules** tab
-4. Select listener **HTTP:80**
-5. Click **View/edit rules**
+1. **EC2** → **Load Balancers** → `student-<lastname>-alb`
+2. Tab **Listeners and rules** → select **HTTP:80**
+3. Click **View/edit rules**
 
-You should see one **default** rule that currently **Forwards** to `student-<lastname>-alb-tg`.
+The **default** rule should currently **Forward** to `student-<lastname>-alb-tg`.
 
 ---
 
-## Step 3 — Add a Path Rule (Forward to Existing Target Group)
+## Step 3 — Add Path Rule 1 (`/shop`)
 
-1. Click **+** or **Insert rule** (above the default rule)
-2. **Add condition** → **Path**
-3. Enter both patterns:
+1. **Insert rule** above the default rule
+2. **Add condition** → **Path**:
 
    ```
-   /lab
-   /lab/*
+   /shop
+   /shop/*
    ```
 
-4. **Add action** → **Forward to** → select your **existing** target group:  
-   `student-<lastname>-alb-tg`
-5. Set **Priority** to `1`
-6. Click **Save**
-
-> Only requests to `/lab` are sent to your EC2 instances. All other paths are handled by the default rule.
+3. **Add action** → **Forward to** → `student-<lastname>-alb-tg`
+4. **Priority:** `1`
+5. **Save**
 
 ---
 
-## Step 4 — Change the Default Rule to a Fixed 404 Response
+## Step 4 — Add Path Rule 2 (`/support`)
 
-1. Click the **default** rule (bottom of the list)
-2. Click **Edit** (pencil icon)
-3. Remove the **Forward to** action
-4. **Add action** → **Return fixed response**
-5. Configure:
+1. **Insert rule** above the default rule
+2. **Path**:
+
+   ```
+   /support
+   /support/*
+   ```
+
+3. **Forward to** → `student-<lastname>-alb-tg` (**same target group as Rule 1**)
+4. **Priority:** `2`
+5. **Save**
+
+---
+
+## Step 5 — Set Default Rule to Custom 404
+
+1. Edit the **default** rule
+2. Remove **Forward to**
+3. **Add action** → **Return fixed response**
 
 | Field | Value |
 |-------|-------|
@@ -105,47 +137,49 @@ You should see one **default** rule that currently **Forwards** to `student-<las
 | Content type | `text/plain` |
 | Response body | `404 Not Found - Customer Error!` |
 
-6. Click **Save**
+4. **Save**
 
-### Final rule table
+### Final rules (one target group)
 
-| Priority | Condition | Action |
-|----------|-----------|--------|
-| 1 | Path is `/lab` or `/lab/*` | Forward → `student-<lastname>-alb-tg` |
-| Default | (no other rule matches) | Return fixed response **404** |
+| Priority | Path condition | Action |
+|----------|----------------|--------|
+| 1 | `/shop` or `/shop/*` | Forward → `student-<lastname>-alb-tg` |
+| 2 | `/support` or `/support/*` | Forward → `student-<lastname>-alb-tg` |
+| Default | everything else | Return fixed response **404** |
 
-Take a screenshot of the completed rules list.
+Screenshot the rules list showing **two path rules** and the **same** target group name on both.
 
 ---
 
-## Step 5 — Test in the Browser
-
-Use your ALB DNS name from Lab 1.
+## Step 6 — Test in the Browser
 
 | Test URL | Expected result |
 |----------|-----------------|
-| `http://<ALB-DNS>/lab` | Page: **ALB Path Rule Works!** (may alternate web-1 / web-2 on refresh) |
-| `http://<ALB-DNS>/` | Plain text: `404 Not Found - Customer Error!` |
-| `http://<ALB-DNS>/test` | Same custom 404 message |
-| `http://<ALB-DNS>/wrong` | Same custom 404 message |
+| `http://<ALB-DNS>/shop` | **Shop Page** (refresh may show web-1 or web-2) |
+| `http://<ALB-DNS>/support` | **Support Page** (same target group, round-robin) |
+| `http://<ALB-DNS>/` | `404 Not Found - Customer Error!` |
+| `http://<ALB-DNS>/random` | Same custom 404 |
 
-The 404 on `/` and unknown paths comes **from the ALB** — no EC2 instance is contacted.
-
-Take screenshots of `/lab` and one unknown path (e.g. `/test`).
+**Class demo:** Open `/shop` and `/support` side by side — different paths, **one** target group behind both.
 
 ---
 
 ## Concepts to Understand
 
-| Term | Definition |
-|------|------------|
-| **Listener rule** | Condition + action evaluated in priority order on the ALB |
-| **Path condition** | Routes traffic based on the URL path (Layer 7) |
-| **Forward action** | Sends the request to a target group (your existing lab setup) |
-| **Return fixed response** | ALB responds directly without contacting any backend |
-| **Default rule** | Catch-all when no other rule matches — evaluated last |
+| Concept | Explanation |
+|---------|-------------|
+| **One target group** | A single pool of EC2 instances; ALB load-balances within it |
+| **Multiple path rules** | Each path can have its own rule, but forward to the **same** group |
+| **Rule priority** | Lower number checked first (Rule 1, then Rule 2, then default) |
+| **Fixed response** | ALB answers directly — useful for custom errors without EC2 |
 
-**Key point:** After this demo, visiting `/` no longer shows your web servers. Only `/lab` reaches your EC2 instances.
+**Lab 1 vs this demo**
+
+| Lab 1 | This demo |
+|-------|-----------|
+| Default forwards all traffic to one TG | Only `/shop` and `/support` reach the TG |
+| `/` shows web servers | `/` returns ALB custom 404 |
+| One listener action | Three rules (2 path + 1 default) |
 
 ---
 
@@ -153,25 +187,23 @@ Take screenshots of `/lab` and one unknown path (e.g. `/test`).
 
 | Problem | Solution |
 |---------|----------|
-| `/lab` returns the custom ALB 404 | Path rule is missing or has lower priority than default; verify patterns `/lab` and `/lab/*` |
-| `/lab` shows an Apache 404 page | Run Step 1 on **both** instances |
-| `/` still shows Target 1 or Target 2 | Default rule still **Forwards** — change it to **Return fixed response** |
-| `/lab` returns 502 Bad Gateway | No healthy targets in the target group — check Apache and security groups from Lab 1 |
+| `/shop` or `/support` shows ALB 404 | Path rule missing; check priority and patterns |
+| Apache 404 on `/shop` | Create `/var/www/html/shop/index.html` on **both** instances |
+| `/` still shows Lab 1 page | Default rule still **Forwards** — use **Return fixed response** |
+| 502 on `/shop` | Targets unhealthy — check Apache and security groups |
 
 ---
 
 ## Checklist
 
-- [ ] `/lab/index.html` created on both instances
-- [ ] Path rule added: `/lab` → forward to existing target group
-- [ ] Default rule changed to fixed response 404
-- [ ] Screenshots: rules list, `/lab`, and custom 404 on `/` or `/test`
+- [ ] `/shop` and `/support` pages on both instances
+- [ ] Two path rules → **same** `student-<lastname>-alb-tg`
+- [ ] Default rule → fixed response 404
+- [ ] Screenshots: rules list, `/shop`, `/support`, custom 404 on `/`
 
 ---
 
-## Reverting After Class (Optional)
+## Revert to Lab 1 (Optional)
 
-To restore Lab 1 behavior (round-robin on `/`):
-
-1. Delete the `/lab` path rule
-2. Edit the **default** rule → remove fixed response → **Forward to** `student-<lastname>-alb-tg`
+1. Delete path rules for `/shop` and `/support`
+2. Edit default rule → **Forward to** `student-<lastname>-alb-tg`
