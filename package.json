@@ -1,0 +1,12 @@
+{
+  "name": "alb-demo-project",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "docx": "node scripts/generate-docx.mjs"
+  },
+  "devDependencies": {
+    "html-to-docx": "^1.8.0",
+    "marked": "^15.0.7"
+  }
+}
