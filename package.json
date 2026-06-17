@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "docx": "node scripts/generate-docx.mjs"
+    "docx": "node scripts/generate-docx.mjs lab",
+    "docx:path-routing": "node scripts/generate-docx.mjs path-routing",
+    "docx:all": "node scripts/generate-docx.mjs lab && node scripts/generate-docx.mjs path-routing"
   },
   "devDependencies": {
     "html-to-docx": "^1.8.0",

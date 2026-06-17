@@ -6,8 +6,30 @@ import HTMLtoDOCX from "html-to-docx";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
-const inputFile = path.join(projectRoot, "STUDENT-GUIDE.md");
-const outputFile = path.join(projectRoot, "ALB-LAB-GUIDE.docx");
+
+const guides = {
+  lab: {
+    input: "STUDENT-GUIDE.md",
+    output: "ALB-LAB-GUIDE.docx",
+    title: "ALB Lab Guide",
+  },
+  "path-routing": {
+    input: "PATH-ROUTING-DEMO.md",
+    output: "PATH-ROUTING-DEMO.docx",
+    title: "ALB Path Routing Demo",
+  },
+};
+
+const guideKey = process.argv[2] ?? "lab";
+const guide = guides[guideKey];
+
+if (!guide) {
+  console.error(`Unknown guide: ${guideKey}. Use: ${Object.keys(guides).join(", ")}`);
+  process.exit(1);
+}
+
+const inputFile = path.join(projectRoot, guide.input);
+const outputFile = path.join(projectRoot, guide.output);
 
 const markdown = fs.readFileSync(inputFile, "utf8");
 const bodyHtml = marked.parse(markdown);
@@ -16,7 +38,7 @@ const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ALB Lab Guide</title>
+  <title>${guide.title}</title>
   <style>
     body {
       font-family: "Calibri", "Segoe UI", Arial, sans-serif;

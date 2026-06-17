@@ -7,17 +7,19 @@ Console-only AWS lab: build an **Application Load Balancer** with **two EC2 web 
 | File | Description |
 |------|-------------|
 | `STUDENT-GUIDE.md` | Step-by-step lab instructions (AWS Console) |
+| `PATH-ROUTING-DEMO.md` | Add-on: listener rules + custom 404 on existing ALB |
 | `INSTRUCTOR-NOTES.md` | Demo script, grading rubric, troubleshooting |
 | `ALB-LAB-GUIDE.docx` | Word version of the student guide (generated) |
+| `PATH-ROUTING-DEMO.docx` | Word version of the path routing demo (generated) |
 
-## Generate Word Document
+## Generate Word Documents
 
 ```bash
 npm install
-npm run docx
+npm run docx                 # ALB-LAB-GUIDE.docx
+npm run docx:path-routing    # PATH-ROUTING-DEMO.docx
+npm run docx:all             # both
 ```
-
-This creates `ALB-LAB-GUIDE.docx` from `STUDENT-GUIDE.md`.
 
 ## Lab Summary
 
